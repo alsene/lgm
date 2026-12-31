@@ -1,0 +1,25 @@
+<app-shell section="Configuration">
+  <section class="page-heading">
+	<div>
+	  <p class="eyebrow">Referentiels</p>
+	  <h1 class="page-title">Configuration</h1>
+	  <p class="page-subtitle">Parametrez les nomenclatures, lots, stations et correspondances produit.</p>
+	</div>
+  </section>
+
+  <section class="card card-pad stack">
+	<div class="filter-tabs config-tabs">
+	  <button type="button" [class.active]="activeSection === 'etude'" (click)="showSection('etude')">Etude</button>
+	  <button type="button" [class.active]="activeSection === 'diplome'" (click)="showSection('diplome')">Diplome</button>
+	  <button type="button" [class.active]="activeSection === 'role'" (click)="showSection('role')">Role</button>
+	  <button type="button" [class.active]="activeSection === 'departement'" (click)="showSection('departement')">Departement</button>
+	</div>
+
+	<div class="config-content">
+	  <app-etude *ngIf="activeSection === 'home' || activeSection === 'etude'"></app-etude>
+	  <app-diplome *ngIf="activeSection === 'diplome'"></app-diplome>
+	  <app-role *ngIf="activeSection === 'role'"></app-role>
+	  <app-departement *ngIf="activeSection === 'departement'"></app-departement>
+	</div>
+  </section>
+</app-shell>

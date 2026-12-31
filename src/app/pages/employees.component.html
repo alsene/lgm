@@ -1,0 +1,80 @@
+<app-shell section="Employés">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Gestion de l’effectif</p>
+      <h1 class="page-title">Employés</h1>
+      <p class="page-subtitle">Centralisez les informations et le suivi de votre équipe.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn" routerLink="/dossiers-employes"><svg lucideIcon="plus" size="18"></svg>Ajouter un employé</a>
+      <button class="btn btn-outline" (click)="exportEmployees()" [disabled]="filteredEmployees.length === 0"><svg lucideIcon="download" size="18"></svg>Exporter</button>
+    </div>
+  </div>
+  <section class="stats-grid" aria-label="Résumé des employés">
+    @for (stat of stats; track stat.label; let first = $first) {
+      <article class="card stat-card" [class.gradient]="first">
+        <div class="stat-top"><span>{{stat.label}}</span><svg [lucideIcon]="stat.icon" size="20"></svg></div>
+        <p class="stat-value">{{stat.value}}</p>
+        <p class="stat-detail">{{stat.detail}}</p>
+      </article>
+    }
+  </section>
+  <section class="card">
+    <div class="card-header">
+      <div class="filters full-width">
+      <label class="search-box"><svg lucideIcon="search" size="17"></svg><span class="sr-only">Rechercher un employé</span>
+        <input [(ngModel)]="query" placeholder="Nom, poste ou e-mail…">
+      </label>
+      <label><span class="sr-only">Filtrer par département</span>
+         <select class="select" [(ngModel)]="departement">
+           <option value="Tous">Tous les départements</option>
+           @for (item of departements; track item) {
+           <option [value]="item">{{item}}</option>
+           }
+         </select>
+       </label>
+      <label><span class="sr-only">Filtrer par statut</span>
+        <select class="select" [(ngModel)]="status">
+          <option value="Tous">Tous les statuts</option><option>Actif</option>
+          <option>En congé</option>
+          <option>Télétravail</option>
+        </select>
+      </label>
+    </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table-min-850">
+         <thead>
+           <tr>
+             <th>Employé</th>
+             <th>Département</th>
+             <th>Téléphone</th>
+             <th>Statut</th>
+             <th class="text-right">Fiche</th>
+           </tr>
+         </thead>
+          <tbody>
+            @for (employe of filteredEmployees; track employe.id) {
+              <tr>
+                <td>
+                  <a class="person" [routerLink]="['/employes', employe.id]"><span class="avatar avatar-secondary">{{getInitials(employe.nom + ' ' + employe.prenom)}}</span><span><strong>{{employe.nom}} {{employe.prenom}}</strong><span class="person-sub">{{employe.role?.libelle ?? '-'}}</span></span></a>
+                </td>
+                <td class="muted">{{employe.departement?.libelle ?? '-'}}</td>
+                <td class="muted">{{employe.telephone ?? '-'}}</td>
+                <td><span class="badge" [class.badge-success]="employe.status === 'Actif'" [class.badge-warning]="employe.status === 'En congé'" [class.badge-secondary]="employe.status === 'Télétravail'">{{employe.status}}</span></td>
+                <td class="text-right"><a class="btn btn-ghost btn-sm" [routerLink]="['/employes', employe.id]" [attr.aria-label]="'Voir la fiche de ' + employe.nom + ' ' + employe.prenom">Voir<svg lucideIcon="arrow-up-right" size="16"></svg></a></td>
+              </tr>
+            }
+         </tbody>
+      </table>
+      @if (filteredEmployees.length === 0) {
+        <div class="empty-state"><svg lucideIcon="users" size="32"></svg><strong>Aucun résultat</strong>
+          <p>Essayez de modifier votre recherche ou vos filtres.</p>
+          <button class="btn btn-outline mt-1" (click)="resetFilters()">Réinitialiser les filtres</button>
+        </div>
+      }
+    </div>
+    <div class="table-footer"><span>{{filteredEmployees.length}} employé{{filteredEmployees.length > 1 ? 's' : ''}} affiché{{filteredEmployees.length > 1 ? 's' : ''}}</span><span>Données de démonstration</span>
+    </div>
+  </section>
+</app-shell>

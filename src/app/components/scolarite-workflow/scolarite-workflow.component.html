@@ -1,0 +1,171 @@
+<app-shell [section]="config.section">
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">{{ config.eyebrow }}</p>
+      <h1 class="page-title">{{ config.title }}</h1>
+      <p class="page-subtitle">{{ config.subtitle }}</p>
+    </div>
+  </section>
+
+  <div class="cadre-cover" *ngIf="steps.length"></div>
+  <section class="card card-pad workflow-page" *ngIf="steps.length">
+    <div class="workflow-steps-grid">
+      <button
+        type="button"
+        class="step-pill"
+        *ngFor="let step of steps; let i = index"
+        [class.active]="i === currentStep"
+        [class.done]="i < currentStep"
+        [disabled]="!isStepAccessible(i)"
+        (click)="goToStep(i)">
+        {{ i + 1 }}. {{ step.label }}
+      </button>
+    </div>
+
+    <div class="workflow-progress">
+      <div class="workflow-progress-bar" [style.width.%]="completionPercent"></div>
+    </div>
+
+    <div class="question-card" [class.completed]="isCurrentStepValid()">
+      <div class="question-card-head">
+        <div>
+          <h4>{{ currentStepMeta.label }}</h4>
+          <p>{{ currentStepMeta.hint }}</p>
+        </div>
+        <span class="check-icon" [class.active]="isCurrentStepValid()">&#10003;</span>
+      </div>
+
+      <div class="product-form-grid" *ngIf="!isRecap">
+        <ng-container *ngFor="let field of currentStepMeta.fields" [ngSwitch]="field.type">
+          <div class="field qa-switch-field" *ngSwitchCase="'switch'">
+            <label [attr.for]="'scolarite-' + field.key">{{ field.label }}</label>
+            <div class="qa-switch-row">
+              <label class="switch" [attr.for]="'scolarite-' + field.key">
+                <input [id]="'scolarite-' + field.key" type="checkbox" [name]="field.key" [(ngModel)]="payload[field.key]" />
+                <span class="slider"></span>
+              </label>
+              <span class="switch-label">{{ payload[field.key] ? 'Oui' : 'Non' }}</span>
+            </div>
+          </div>
+
+          <label class="field" *ngSwitchCase="'relation'" [attr.for]="'scolarite-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}
+            <select [id]="'scolarite-' + field.key" class="select" [name]="field.key" [(ngModel)]="payload[field.key]" [compareWith]="compareById">
+              <option [ngValue]="null">{{ relationErrors[field.relation!] ? 'Liste indisponible' : 'Sélectionner' }}</option>
+              <option *ngFor="let option of relationOptions[field.relation!]" [ngValue]="option">{{ relationLabel(option) }}</option>
+            </select>
+          </label>
+
+          <label class="field" *ngSwitchCase="'select'" [attr.for]="'scolarite-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}
+            <select [id]="'scolarite-' + field.key" class="select" [name]="field.key" [(ngModel)]="payload[field.key]">
+              <option value="">Sélectionner</option>
+              <option *ngFor="let option of field.options" [value]="option.value">{{ option.label }}</option>
+            </select>
+          </label>
+
+          <label class="field span-2" *ngSwitchCase="'textarea'" [attr.for]="'scolarite-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}
+            <textarea [id]="'scolarite-' + field.key" class="textarea" rows="3" [name]="field.key" [(ngModel)]="payload[field.key]" [placeholder]="field.placeholder || ''"></textarea>
+          </label>
+
+          <label class="field" *ngSwitchCase="'number'" [attr.for]="'scolarite-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}
+            <input [id]="'scolarite-' + field.key" class="input" type="number" [attr.min]="field.min" [attr.step]="field.step" [name]="field.key" [(ngModel)]="payload[field.key]" [placeholder]="field.placeholder || ''" />
+          </label>
+
+          <label class="field" *ngSwitchDefault [attr.for]="'scolarite-' + field.key">{{ field.label }}{{ field.required ? ' *' : '' }}
+            <input [id]="'scolarite-' + field.key" class="input" [type]="field.type || 'text'" [name]="field.key" [(ngModel)]="payload[field.key]" [placeholder]="field.placeholder || ''" />
+          </label>
+        </ng-container>
+      </div>
+
+      <div *ngIf="isRecap" class="resume-grid">
+        <article class="resume-card" *ngFor="let step of config.steps">
+          <h5>{{ step.label }}</h5>
+          <p class="resume-item" *ngFor="let field of step.fields"><span>{{ field.label }}</span><strong>{{ displayValue(field) }}</strong></p>
+        </article>
+      </div>
+    </div>
+
+    <div class="form-actions workflow-actions">
+      <button type="button" class="btn btn-outline" *ngIf="editingId !== null" (click)="reset()" [disabled]="isSubmitting">Annuler</button>
+      <button type="button" class="btn btn-outline" (click)="previousStep()" [disabled]="currentStep === 0">Précédent</button>
+      <button type="button" class="btn" *ngIf="editingId === null && !isRecap" (click)="nextStep()" [disabled]="!isCurrentStepValid()">Suivant</button>
+      <button type="button" class="btn" *ngIf="editingId !== null || isRecap" (click)="submit()" [disabled]="!areAllStepsValid() || isSubmitting">
+        {{ isSubmitting ? 'Envoi...' : (editingId !== null ? 'Mettre à jour' : 'Valider') }}
+      </button>
+    </div>
+
+    <div class="alert alert-error workflow-alert" *ngIf="submitError">{{ submitError }}</div>
+  </section>
+
+  <section class="card dossier-list-card">
+    <div class="card-header dossier-list-head">
+      <div>
+        <h3>{{ config.listTitle }}</h3>
+        <p>Consultez les données enregistrées depuis le backend.</p>
+      </div>
+      <button type="button" class="btn btn-outline" (click)="loadItems(true)" [disabled]="isLoading">Recharger</button>
+    </div>
+
+    <div class="table-wrap" *ngIf="!isLoading && !listError">
+      <table class="dossiers-table" *ngIf="items.length > 0; else noItems">
+        <thead>
+          <tr>
+            <th *ngFor="let column of config.columns">{{ column.label }}</th>
+            <th class="action-header" *ngIf="config.update || config.remove">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of items; trackBy: trackByItem">
+            <td *ngFor="let column of config.columns; let first = first" [class.muted]="!first">
+              <div class="person" *ngIf="first; else otherCell">
+                <span class="avatar avatar-secondary">{{ getInitials(item) }}</span>
+                <strong>{{ cellValue(column.value(item)) }}</strong>
+              </div>
+              <ng-template #otherCell>
+                <span *ngIf="column.badge; else plainCell" class="badge" [ngClass]="column.badge(item)">{{ cellValue(column.value(item)) }}</span>
+                <ng-template #plainCell>{{ cellValue(column.value(item)) }}</ng-template>
+              </ng-template>
+            </td>
+            <td *ngIf="config.update || config.remove">
+              <div class="actions-cell">
+                <button
+                  *ngIf="config.update"
+                  (click)="edit(item)"
+                  class="btn btn-sm btn-outline action-icon-btn"
+                  type="button"
+                  [attr.aria-label]="'Éditer ' + config.itemLabel(item)"
+                  title="Éditer">
+                  <svg lucideIcon="pencil" size="16"></svg>
+                </button>
+                <button
+                  *ngIf="config.remove"
+                  (click)="remove(item)"
+                  class="btn btn-sm btn-danger action-icon-btn"
+                  type="button"
+                  [attr.aria-label]="'Supprimer ' + config.itemLabel(item)"
+                  title="Supprimer">
+                  <svg lucideIcon="trash-2" size="16"></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ng-template #noItems>
+        <div class="empty-state">
+          <strong>Aucune donnée</strong>
+          <p>{{ steps.length ? "Complétez le parcours ci-dessus pour ajouter un premier enregistrement." : "Aucun enregistrement n'est disponible." }}</p>
+        </div>
+      </ng-template>
+    </div>
+
+    <p class="muted dossier-loading" *ngIf="isLoading">Chargement...</p>
+    <div class="alert alert-error" *ngIf="listError">{{ listError }}</div>
+
+    <div class="table-footer" *ngIf="!isLoading && !listError">
+      <span>{{ items.length }} enregistrement{{ items.length > 1 ? 's' : '' }} affiché{{ items.length > 1 ? 's' : '' }}</span>
+      <span>Données backend</span>
+    </div>
+  </section>
+</app-shell>
+
